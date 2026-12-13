@@ -1,0 +1,19 @@
+build/
+.gradle/
+hvigor/
+oh_modules/
+node_modules/
+*.log
+local.properties
+harmony/build/
+harmony/entry/build/
+android/app/build/
+# harmony build
+harmony/.hvigor/
+harmony/entry/build/
+harmony/build/
+oh_modules/
+
+harmony/.sign/
+
+harmony/.idea/

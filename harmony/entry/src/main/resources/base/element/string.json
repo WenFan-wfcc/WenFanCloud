@@ -1,0 +1,8 @@
+{
+  "string": [
+    { "name": "app_name", "value": "文凡云" },
+    { "name": "module_desc", "value": "家庭云局域网自动同步" },
+    { "name": "entry_desc", "value": "文凡云主界面" },
+    { "name": "perm_reason", "value": "用于访问相册并备份到家里的电脑" }
+  ]
+}

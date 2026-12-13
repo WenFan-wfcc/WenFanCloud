@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "文凡云鸿蒙客户端",
+  "main": "",
+  "author": "MCWenFan",
+  "license": "MIT",
+  "dependencies": {}
+}
