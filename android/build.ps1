@@ -24,7 +24,7 @@ if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
 Write-Host "3/5 aapt2"
 & "$bt\aapt2.exe" compile --dir "$app\res" -o "$out\res.zip"
-& "$bt\aapt2.exe" link -o "$out\base.apk" -I $androidJar --manifest "$app\AndroidManifest.xml" -R "$out\res.zip" --min-sdk-version 24 --target-sdk-version 34 --version-code 2 --version-name "1.1.0" --auto-add-overlay
+& "$bt\aapt2.exe" link -o "$out\base.apk" -I $androidJar --manifest "$app\AndroidManifest.xml" -R "$out\res.zip" --min-sdk-version 24 --target-sdk-version 34 --version-code 4 --version-name "1.3.0" --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 failed" }
 
 Write-Host "4/5 pack dex"

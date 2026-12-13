@@ -284,6 +284,64 @@ public class MainActivity extends Activity {
         card2.addView(btns2);
         root.addView(card2);
 
+        LinearLayout cardBug = card();
+        TextView hB = new TextView(this);
+        hB.setText("反馈与日志");
+        hB.setTextColor(Color.parseColor("#E6EDF3"));
+        hB.setTextSize(14);
+        hB.setTypeface(null, 1);
+        cardBug.addView(hB);
+        TextView dB = new TextView(this);
+        dB.setText("遇到闪退、传不上去、找不到服务器，点一下把当前日志发到电脑上，我在 /bugs 页面统一看和修。");
+        dB.setTextColor(Color.parseColor("#8B98A9"));
+        dB.setTextSize(12);
+        dB.setPadding(0, dp(5), 0, dp(8));
+        cardBug.addView(dB);
+        LinearLayout rowB = new LinearLayout(this);
+        rowB.setOrientation(LinearLayout.HORIZONTAL);
+        Button bBug = btn("报 Bug 上传日志");
+        bBug.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                save();
+                if (pf.ip().isEmpty()) { Logs.add("先填服务器 IP 再报 Bug"); return; }
+                final String text = Logs.text();
+                Logs.add("正在上传日志…");
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        final boolean ok = Net.bug(pf.ip(), pf.port(), pf.dev() + " " + Build.MODEL,
+                                "1.3.0", "Android " + Build.VERSION.RELEASE + " / " + Oem.name(), text);
+                        ui.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                Logs.add(ok ? "日志已上传，编号可在电脑 /bugs 查看" : "上传失败，检查连接");
+                            }
+                        });
+                    }
+                }).start();
+            }
+        });
+        Button bBugs = btn("在电脑上查看");
+        bBugs.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (pf.ip().isEmpty()) { Logs.add("先填服务器 IP"); return; }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(pf.base() + "/bugs")));
+                } catch (Exception e) { Logs.add("打不开浏览器"); }
+            }
+        });
+        LinearLayout.LayoutParams pb1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.5f);
+        LinearLayout.LayoutParams pb2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        pb2.leftMargin = dp(10);
+        bBug.setLayoutParams(pb1);
+        bBugs.setLayoutParams(pb2);
+        rowB.addView(bBug);
+        rowB.addView(bBugs);
+        cardBug.addView(rowB);
+        root.addView(cardBug);
+
         LinearLayout cardO = card();
         TextView hO = new TextView(this);
         hO.setText("后台保活 · " + Oem.name());

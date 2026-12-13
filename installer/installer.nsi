@@ -4,11 +4,11 @@
 
 !define APPNAME "文凡云 WenFanCloud"
 !define APPEXE "WenFanCloud.exe"
-!define APPVERSION "1.2.0"
+!define APPVERSION "1.3.0"
 !define PUBLISHER "MCWenFan"
 
 Name "${APPNAME}"
-OutFile "${__FILEDIR__}\..\release\WenFanCloud-Setup-1.2.0.exe"
+OutFile "${__FILEDIR__}\..\release\WenFanCloud-Setup-1.3.0.exe"
 InstallDir "$PROGRAMFILES64\WenFanCloud"
 InstallDirRegKey HKLM "Software\WenFanCloud" "InstallDir"
 RequestExecutionLevel admin

@@ -1,4 +1,4 @@
-﻿param(
+param(
   [string]$Jdk = "C:\Users\Administrator\AppData\Local\Programs\Microsoft\jdk-25.0.3.9-hotspot",
   [string]$Wix = "",
   [string]$Nsis = ""
@@ -21,7 +21,7 @@ Copy-Item "$out\dist\wenfancloud.jar" "$root\release\wenfancloud.jar" -Force
 
 Write-Host "[3/4] jpackage app-image"
 if (Test-Path "$out\appimage") { Remove-Item "$out\appimage" -Recurse -Force }
-& "$Jdk\bin\jpackage.exe" --type app-image --name WenFanCloud --app-version 1.2.0 `
+& "$Jdk\bin\jpackage.exe" --type app-image --name WenFanCloud --app-version 1.3.0 `
   --input "$out\dist" --main-jar wenfancloud.jar --main-class wfcloud.Main `
   --icon "$out\app.ico" --dest "$out\appimage" --vendor "MCWenFan" `
   --description "文凡云 · 家庭云局域网同步" `
@@ -29,7 +29,7 @@ if (Test-Path "$out\appimage") { Remove-Item "$out\appimage" -Recurse -Force }
   --java-options "-Xmx256m" --java-options "-Dfile.encoding=UTF-8"
 if ($LASTEXITCODE -ne 0) { throw "jpackage app-image failed" }
 if (Get-Command Compress-Archive -ErrorAction SilentlyContinue) {
-  Compress-Archive -Path "$out\appimage\WenFanCloud\*" -DestinationPath "$root\release\WenFanCloud-Portable-1.2.0.zip" -Force
+  Compress-Archive -Path "$out\appimage\WenFanCloud\*" -DestinationPath "$root\release\WenFanCloud-Portable-1.3.0.zip" -Force
 }
 
 if ($Nsis -and (Test-Path $Nsis)) {
@@ -38,7 +38,7 @@ if ($Nsis -and (Test-Path $Nsis)) {
 } elseif ($Wix) {
   Write-Host "[4/4] MSI via WiX"
   $env:PATH = "$env:PATH;$Wix"
-  & "$Jdk\bin\jpackage.exe" --type msi --name WenFanCloud --app-version 1.2.0 `
+  & "$Jdk\bin\jpackage.exe" --type msi --name WenFanCloud --app-version 1.3.0 `
     --app-image "$out\appimage\WenFanCloud" --icon "$out\app.ico" --dest "$root\release" `
     --vendor "MCWenFan" --win-dir-chooser --win-menu --win-shortcut --win-per-machine
 } else {

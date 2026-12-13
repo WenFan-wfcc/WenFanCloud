@@ -33,9 +33,10 @@ code{background:#0d1626;border:1px solid var(--line);border-radius:6px;padding:1
 <div class="card">
   <div class="st" style="margin-bottom:6px">安装包</div>
   <div class="list">
-    <a href="https://github.com/WenFan-wfcc/WenFanCloud/releases/latest/download/WenFanCloud-Setup-1.2.0.exe"><b>Windows 服务端</b><span class="k">Setup.exe · 装完开机自启</span></a>
+    <a href="https://github.com/WenFan-wfcc/WenFanCloud/releases/latest/download/WenFanCloud-Setup-1.3.0.exe"><b>Windows 服务端</b><span class="k">Setup.exe · 装完开机自启</span></a>
     <a href="https://github.com/WenFan-wfcc/WenFanCloud/releases/latest/download/WenFanCloud-android.apk"><b>安卓客户端</b><span class="k">APK · 鸿蒙 4.2 也用这个</span></a>
     <a href="https://github.com/WenFan-wfcc/WenFanCloud/releases/latest/download/WenFanCloud-harmony-signed.hap"><b>鸿蒙 NEXT 客户端</b><span class="k">HAP · 5.0/6.0 及以上</span></a>
+    <a href="/bugs"><b>问题反馈</b><span class="k">报 Bug / 看日志 / 处理进度</span></a>
     <a href="/install"><b>装不上 / 要输密码？</b><span class="k">安卓安装助手 · 纯净模式与安装验证关闭指引</span></a>
     <a href="https://github.com/WenFan-wfcc/WenFanCloud/releases/latest"><b>全部版本</b><span class="k">Portable / jar / 历史版本</span></a>
   </div>

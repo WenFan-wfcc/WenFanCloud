@@ -29,6 +29,28 @@ public class Net {
         }
     }
 
+    public static boolean bug(String ip, int port, String dev, String ver, String os, String text) {
+        HttpURLConnection c = null;
+        try {
+            URL u = new URL("http://" + ip + ":" + port + "/api/bug");
+            c = (HttpURLConnection) u.openConnection();
+            c.setRequestMethod("POST");
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(20000);
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "text/plain;charset=utf-8");
+            String body = "dev=" + dev + "\nos=" + os + "\nver=" + ver + "\n---\n" + text;
+            OutputStream o = c.getOutputStream();
+            o.write(body.getBytes("UTF-8"));
+            o.close();
+            return c.getResponseCode() == 200;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     public static int upload(String base, String dev, String cat, String rel, long mtime,
                              InputStream in, long size) throws IOException {
         HttpURLConnection c = null;
