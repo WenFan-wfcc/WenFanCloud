@@ -40,7 +40,7 @@ public class Config {
             }
             if (r.isBlank()) r = home + "\\WenFanCloud";
         }
-        c.root = r;
+        c.root = fix(r);
         try {
             Files.createDirectories(p.getParent());
             if (!Files.exists(p)) {
@@ -50,13 +50,23 @@ public class Config {
                         + "server.port.auto=" + c.portAuto + "\n"
                         + "auth.user=" + c.user + "\n"
                         + "auth.pass=" + c.pass + "\n"
-                        + "storage.root=" + c.root + "\n"
+                        + "storage.root=" + esc(c.root) + "\n"
                         + "mount.drive=" + c.drive + "\n"
                         + "mount.auto=false\n";
                 Files.write(p, txt.getBytes(StandardCharsets.UTF_8));
             }
         } catch (IOException ignored) {}
         return c;
+    }
+
+    static String fix(String r) {
+        r = r.trim();
+        if (r.matches("^[A-Za-z]:[^\\\\/].*")) r = r.substring(0, 2) + "\\" + r.substring(2);
+        return r;
+    }
+
+    static String esc(String r) {
+        return r.replace("\\", "\\\\");
     }
 
     public static void save(Path p, Config c) {
@@ -66,7 +76,7 @@ public class Config {
                 + "server.port.auto=" + c.portAuto + "\n"
                 + "auth.user=" + c.user + "\n"
                 + "auth.pass=" + c.pass + "\n"
-                + "storage.root=" + c.root + "\n"
+                + "storage.root=" + esc(c.root) + "\n"
                 + "mount.drive=" + c.drive + "\n"
                 + "mount.auto=" + c.autoMount + "\n";
         try {
