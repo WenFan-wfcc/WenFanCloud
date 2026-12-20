@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class ApiHandler implements HttpHandler {
-    static final String VER = "1.3.0";
+    static final String VER = "5.0.0";
 
     @Override
     public void handle(HttpExchange ex) throws IOException {

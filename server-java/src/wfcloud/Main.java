@@ -11,6 +11,9 @@ public class Main {
     public static Config cfg;
     public static Store store;
     static Path cfgPath;
+    public static volatile HttpServer server;
+    public static volatile int port;
+    public static volatile String lastError;
 
     public static void main(String[] a) throws Exception {
         Path home = Paths.get(System.getProperty("wfcloud.home",
@@ -26,27 +29,62 @@ public class Main {
         if (a.length >= 1 && a[0].equals("--mount")) { Mount.mount(cfg, a.length > 1 ? a[1] : cfg.drive); return; }
         if (a.length >= 1 && a[0].equals("--unmount")) { Mount.unmount(cfg.drive); return; }
 
-        boolean console = false;
+        boolean console = false, noGui = false;
         int forced = -1;
         for (int i = 0; i < a.length; i++) {
             if (a[i].equals("--console")) console = true;
+            if (a[i].equals("--tray") || a[i].equals("--nogui")) noGui = true;
             if (a[i].equals("--port") && i + 1 < a.length) {
                 try { forced = Integer.parseInt(a[i + 1].trim()); } catch (Exception ignored) {}
             }
         }
 
-        int port = forced > 0 ? forced : cfg.port;
-        Log.write("WenFanCloud start  want port=" + port + "  auto=" + (forced < 0 && cfg.portAuto)
-                + "  root=" + cfg.root);
-
-        HttpServer s = tryBind(port);
-        if (s == null && forced > 0) {
-            Log.write("端口 " + forced + " 已被占用；你指定了固定端口，所以不自动更换，退出。");
-            if (!console) Tray.start(cfg);
+        if (console) {
+            String err = start(forced);
+            System.out.println(err == null
+                    ? "WenFanCloud listening: http://" + Util.localIp() + ":" + port
+                    : err);
+            Thread.currentThread().join();
             return;
         }
-        if (s == null && cfg.portAuto) {
-            for (int p = port + 1; p <= port + 200 && s == null; p++) s = tryBind(p);
+
+        if (!noGui && !java.awt.GraphicsEnvironment.isHeadless()) {
+            Gui.show();
+            return;
+        }
+
+        String err = start(forced);
+        if (err != null) Tray.start(cfg);
+    }
+
+    public static synchronized String startServer() {
+        String err = start(-1);
+        if (err != null) Log.write("启动失败：" + err);
+        return err;
+    }
+
+    public static synchronized void stopServer() {
+        if (server != null) {
+            server.stop(0);
+            Log.write("服务已停止（端口 " + port + " 释放）");
+            server = null;
+            port = 0;
+        }
+    }
+
+    static synchronized String start(int forced) {
+        if (server != null) return null;
+        int want = forced > 0 ? forced : cfg.port;
+        boolean auto = forced < 0 && cfg.portAuto;
+        Log.write("WenFanCloud start  want port=" + want + "  auto=" + auto + "  root=" + cfg.root);
+        HttpServer s = tryBind(want);
+        if (s == null && forced > 0) {
+            Log.write("端口 " + forced + " 已被占用；你指定了固定端口，所以不自动更换。");
+            lastError = "端口 " + forced + " 被占用，换个端口或允许自动选择";
+            return lastError;
+        }
+        if (s == null && auto) {
+            for (int p = want + 1; p <= want + 200 && s == null; p++) s = tryBind(p);
             if (s != null) {
                 int old = cfg.port;
                 cfg.port = s.getAddress().getPort();
@@ -56,24 +94,22 @@ public class Main {
         }
         if (s == null) {
             Log.write("找不到可用端口，启动失败（可改 server.port 或加 --port N）");
-            if (!console) Tray.start(cfg);
-            return;
+            lastError = "找不到可用端口，改一下端口再启动";
+            return lastError;
         }
         port = s.getAddress().getPort();
         cfg.port = port;
-
         s.createContext("/dav", new DavHandler());
         s.createContext("/", new ApiHandler());
         s.setExecutor(Executors.newFixedThreadPool(24));
         s.start();
+        server = s;
         Discovery.start(cfg);
         Log.write("locked port=" + port + "  http://" + Util.localIp() + ":" + port + "  dav=/dav  user=" + cfg.user);
-        if (!console) Tray.start(cfg);
-        if (console) {
-            System.out.println("WenFanCloud listening: http://" + Util.localIp() + ":" + port);
-            Thread.currentThread().join();
-        }
+        lastError = null;
+        return null;
     }
+
 
     public static synchronized String switchRoot(String newRoot, boolean moveData) {
         if (newRoot == null || newRoot.isBlank()) return "目录不能为空";

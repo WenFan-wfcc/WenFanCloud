@@ -30,7 +30,12 @@ public class Config {
         c.pass = pr.getProperty("auth.pass", c.pass);
         c.drive = pr.getProperty("mount.drive", c.drive).trim().substring(0, 1).toUpperCase();
         c.autoMount = Boolean.parseBoolean(pr.getProperty("mount.auto", "false"));
-        String r = pr.getProperty("storage.root", "");
+        Path rootFile = p.resolveSibling("storage-root.txt");
+        String r = "";
+        if (Files.exists(rootFile)) {
+            try { r = Files.readString(rootFile, StandardCharsets.UTF_8).trim(); } catch (IOException ignored) {}
+        }
+        if (r.isBlank()) r = pr.getProperty("storage.root", "");
         if (r.isBlank()) {
             String home = System.getProperty("user.home");
             for (String cand : new String[]{"D:\\WenFanCloud", "E:\\WenFanCloud", "F:\\WenFanCloud", home + "\\WenFanCloud"}) {
@@ -41,6 +46,7 @@ public class Config {
             if (r.isBlank()) r = home + "\\WenFanCloud";
         }
         c.root = fix(r);
+        try { Files.writeString(rootFile, c.root, StandardCharsets.UTF_8); } catch (IOException ignored) {}
         try {
             Files.createDirectories(p.getParent());
             if (!Files.exists(p)) {
