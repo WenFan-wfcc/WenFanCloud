@@ -22,11 +22,13 @@ public class ApiHandler implements HttpHandler {
             if (path.equals("/dav") || path.startsWith("/dav/")) return;
             if (path.equals("/") || path.equals("/index.html")) { dashboard(ex); return; }
             if (path.equals("/cloud")) { send(ex, 200, "text/html; charset=utf-8", CloudPage.HTML.getBytes(StandardCharsets.UTF_8)); return; }
-            if (path.equals("/install")) { send(ex, 200, "text/html; charset=utf-8", InstallPage.HTML.getBytes(StandardCharsets.UTF_8)); return; }
-            if (path.equals("/bugs")) { send(ex, 200, "text/html; charset=utf-8", Bugs.HTML.getBytes(StandardCharsets.UTF_8)); return; }
+            if (path.equals("/install")) { send(ex, 200, "text/html; charset=utf-8", InstallPage.html(nav("install")).getBytes(StandardCharsets.UTF_8)); return; }
+            if (path.equals("/bugs")) { send(ex, 200, "text/html; charset=utf-8", Bugs.html(nav("bugs")).getBytes(StandardCharsets.UTF_8)); return; }
             if (path.equals("/api/bug") && m.equals("POST")) { Bugs.submit(ex); return; }
             if (path.equals("/api/bugs")) { Bugs.list(ex); return; }
             if (path.equals("/api/bug/status")) { Bugs.status(ex); return; }
+            if (path.equals("/settings")) { send(ex, 200, "text/html; charset=utf-8", SettingsPage.html(Main.cfg, nav("set")).getBytes(StandardCharsets.UTF_8)); return; }
+            if (path.equals("/api/settings")) { settings(ex, m); return; }
             if (path.equals("/photos")) { photosPage(ex); return; }
             if (path.equals("/drive")) { drivePage(ex); return; }
             if (path.equals("/thumb")) { thumb(ex); return; }
@@ -284,6 +286,25 @@ public class ApiHandler implements HttpHandler {
         return r.getNameCount() > 2 ? r.getName(0).toString() : "";
     }
 
+    void settings(HttpExchange ex, String m) throws IOException {
+        if (m.equals("GET")) {
+            json(ex, "{\"ok\":true,\"root\":\"" + Util.json(Main.store.root.toString()) + "\",\"port\":" + Main.cfg.port + "}");
+            return;
+        }
+        String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        String root = "";
+        boolean move = false;
+        for (String kv : body.split("&")) {
+            int i = kv.indexOf('=');
+            if (i < 0) continue;
+            String k = kv.substring(0, i), v = Util.urlDec(kv.substring(i + 1));
+            if (k.equals("root")) root = v;
+            if (k.equals("move")) move = v.equals("1") || v.equals("true");
+        }
+        String err = Main.switchRoot(root, move);
+        if (err == null) json(ex, "{\"ok\":true,\"root\":\"" + Util.json(Main.store.root.toString()) + "\",\"msg\":\"已切换到 " + Util.json(Main.store.root.toString()) + "\"}");
+        else json(ex, "{\"ok\":false,\"err\":\"" + Util.json(err) + "\"}");
+    }
     static String nav(String active) {
         return WebPages.NAV
                 .replace("{{NAME}}", Util.html(Main.cfg.name))
@@ -291,7 +312,8 @@ public class ApiHandler implements HttpHandler {
                 .replace("{{PORT}}", String.valueOf(Main.cfg.port))
                 .replace("{{DASH}}", active.equals("dash") ? "on" : "")
                 .replace("{{PHOTOS}}", active.equals("photos") ? "on" : "")
-                .replace("{{DRIVE}}", active.equals("drive") ? "on" : "");
+                .replace("{{DRIVE}}", active.equals("drive") ? "on" : "")
+                .replace("{{SET}}", active.equals("set") ? "on" : "");
     }
 
     void months(HttpExchange ex) throws IOException {

@@ -17,6 +17,7 @@ public class WebPages {
     <a href="/" class="{{DASH}}">概览</a>
     <a href="/photos" class="{{PHOTOS}}">相册</a>
     <a href="/drive" class="{{DRIVE}}">文件</a>
+    <a href="/settings" class="{{SET}}">设置</a>
   </nav>
   <div class="who">站点 {{IP}}:{{PORT}}</div>
 </header>

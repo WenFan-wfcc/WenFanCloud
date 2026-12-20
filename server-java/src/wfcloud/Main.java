@@ -1,6 +1,7 @@
 package wfcloud;
 
 import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
 import java.net.BindException;
 import java.net.InetSocketAddress;
 import java.nio.file.*;
@@ -9,12 +10,13 @@ import java.util.concurrent.Executors;
 public class Main {
     public static Config cfg;
     public static Store store;
+    static Path cfgPath;
 
     public static void main(String[] a) throws Exception {
         Path home = Paths.get(System.getProperty("wfcloud.home",
                 System.getProperty("user.home") + "\\WenFanCloudData"));
         Files.createDirectories(home);
-        Path cfgPath = home.resolve("config.properties");
+        cfgPath = home.resolve("config.properties");
         Log.init(home.resolve("logs").resolve("server.log"));
         cfg = Config.load(cfgPath);
         Files.createDirectories(Paths.get(cfg.root));
@@ -22,7 +24,7 @@ public class Main {
         Thumbs.init(Paths.get(cfg.root));
 
         if (a.length >= 1 && a[0].equals("--mount")) { Mount.mount(cfg, a.length > 1 ? a[1] : cfg.drive); return; }
-        if (a.length >= 1 && a[0].equals("--unmount")) { Mount.unmount(a.length > 1 ? a[1] : cfg.drive); return; }
+        if (a.length >= 1 && a[0].equals("--unmount")) { Mount.unmount(cfg.drive); return; }
 
         boolean console = false;
         int forced = -1;
@@ -71,6 +73,60 @@ public class Main {
             System.out.println("WenFanCloud listening: http://" + Util.localIp() + ":" + port);
             Thread.currentThread().join();
         }
+    }
+
+    public static synchronized String switchRoot(String newRoot, boolean moveData) {
+        if (newRoot == null || newRoot.isBlank()) return "目录不能为空";
+        String raw = newRoot.trim().replace('/', '\\');
+        if (raw.matches("^[A-Za-z]:$")) raw = raw + "\\WenFanCloud";
+        Path target;
+        try { target = Paths.get(raw).toAbsolutePath().normalize(); }
+        catch (Exception e) { return "路径不合法：" + raw; }
+        Path cur = store.root.toAbsolutePath().normalize();
+        if (target.equals(cur)) return "已经是这个目录了";
+        if (target.startsWith(cur)) return "不能放在当前目录里面，换一个盘吧";
+        try {
+            Files.createDirectories(target);
+            if (!Files.isWritable(target)) return "这个目录没有写权限";
+            if (moveData) {
+                for (String sub : new String[]{"Photos", "Files"}) {
+                    Path to = target.resolve(sub);
+                    if (Files.exists(to)) return "新目录里已经有 " + sub + " 文件夹，为免覆盖请选一个空目录";
+                }
+                for (String sub : new String[]{"Photos", "Files"}) {
+                    Path from = cur.resolve(sub);
+                    if (Files.isDirectory(from)) moveTree(from, target.resolve(sub));
+                }
+            }
+            store.setRoot(target);
+            Thumbs.init(target);
+            cfg.root = target.toString();
+            Config.save(cfgPath, cfg);
+            store.rescan();
+            Log.write("存储目录改到 " + target + " 迁移=" + moveData);
+            return null;
+        } catch (Exception e) {
+            Log.write("切换目录失败 " + e);
+            return "切换失败：" + e.getMessage();
+        }
+    }
+
+    static void moveTree(Path from, Path to) throws IOException {
+        Files.createDirectories(to);
+        try (var walk = Files.walk(from)) {
+            for (Path p : (Iterable<Path>) walk::iterator) {
+                Path dst = to.resolve(from.relativize(p));
+                if (Files.isDirectory(p)) { Files.createDirectories(dst); continue; }
+                Files.createDirectories(dst.getParent());
+                try {
+                    Files.move(p, dst, StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException ex) {
+                    Files.copy(p, dst, StandardCopyOption.REPLACE_EXISTING);
+                    Files.deleteIfExists(p);
+                }
+            }
+        }
+        try { Files.deleteIfExists(from); } catch (IOException ignored) {}
     }
 
     private static HttpServer tryBind(int port) {

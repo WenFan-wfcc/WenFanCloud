@@ -10,9 +10,9 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Store {
-    public final Path root;
-    public final Path photos;
-    public final Path files;
+    public Path root;
+    public Path photos;
+    public Path files;
     public static class Dev { public String id, plat, ip; public long last; public long bytes; public int count; }
     public final Map<String, Dev> devices = new ConcurrentHashMap<>();
     public final Deque<String[]> recent = new ArrayDeque<>();
@@ -28,6 +28,16 @@ public class Store {
         Files.createDirectories(root.resolve(".wfcloud"));
     }
 
+    public synchronized void setRoot(Path r) throws IOException {
+        root = r;
+        photos = r.resolve("Photos");
+        files = r.resolve("Files");
+        Files.createDirectories(photos);
+        Files.createDirectories(files);
+        Files.createDirectories(r.resolve(".wfcloud"));
+        devices.clear();
+        synchronized (recent) { recent.clear(); }
+    }
     public synchronized Path photoTarget(String dev, String name, String mtime) {
         dev = Util.safeSeg(dev == null || dev.isBlank() ? "phone" : dev);
         String ym = DateTimeFormatter.ofPattern("yyyy-MM").withZone(ZoneId.systemDefault()).format(Instant.now());

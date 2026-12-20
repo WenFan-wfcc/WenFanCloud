@@ -48,6 +48,8 @@ public class Tray {
         folder.addActionListener(e -> {
             try { Desktop.getDesktop().open(Paths.get(cfg.root).toFile()); } catch (Exception ex) { toast("打开失败: " + ex.getMessage()); }
         });
+        MenuItem moveRoot = new MenuItem("更改存储位置…");
+        moveRoot.addActionListener(e -> pickRoot(cfg));
         MenuItem mount = new MenuItem("挂载为磁盘 " + cfg.drive + ":");
         mount.addActionListener(e -> {
             if (Mount.admin()) Mount.mount(cfg, cfg.drive);
@@ -61,6 +63,7 @@ public class Tray {
         quit.addActionListener(e -> { SystemTray.getSystemTray().remove(icon); System.exit(0); });
         m.add(open);
         m.add(folder);
+        m.add(moveRoot);
         m.addSeparator();
         m.add(mount);
         m.add(unmount);
@@ -96,5 +99,21 @@ public class Tray {
 
     public void toast(String msg) {
         if (icon != null) icon.displayMessage("文凡云", msg, TrayIcon.MessageType.INFO);
+    }
+
+    void pickRoot(Config cfg) {
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser(cfg.root);
+        fc.setDialogTitle("选一个文件夹做文凡云的存储位置（会在这个文件夹里建 Photos 和 Files）");
+        fc.setFileSelectionMode(javax.swing.JFileChooser.DIRECTORIES_ONLY);
+        fc.setAcceptAllFileFilterUsed(false);
+        if (fc.showOpenDialog(null) != javax.swing.JFileChooser.APPROVE_OPTION) return;
+        String p = fc.getSelectedFile().getAbsolutePath();
+        int r = javax.swing.JOptionPane.showConfirmDialog(null,
+                "把已有照片和文件一起搬到新位置吗？\n新目录：" + p + "\n\n选“是”会边搬边用，文件多时需要等一会儿；选“否”只换位置，旧文件留在原盘。",
+                "更改存储位置", javax.swing.JOptionPane.YES_NO_CANCEL_OPTION);
+        if (r == javax.swing.JOptionPane.CANCEL_OPTION || r == javax.swing.JOptionPane.CLOSED_OPTION) return;
+        String err = Main.switchRoot(p, r == javax.swing.JOptionPane.YES_OPTION);
+        if (err == null) toast("存储位置已改为 " + Main.store.root + "，手机端不用改设置");
+        else toast("没改成：" + err);
     }
 }
