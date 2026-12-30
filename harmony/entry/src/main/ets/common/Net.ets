@@ -28,11 +28,15 @@ export async function ping(ip: string, port: number): Promise<boolean> {
 
 export async function upload(baseUrl: string, dev: string, cat: string, path: string,
                              mtime: number, rawPath: string): Promise<number> {
-  let file = fileIo.openSync(rawPath, fileIo.OpenMode.READ_ONLY);
-  const size = fileIo.statSync(file.fd).size;
-  const buf = new ArrayBuffer(size);
-  fileIo.readSync(file.fd, buf);
-  fileIo.closeSync(file);
+  const file: fileIo.File = await fileIo.open(rawPath, fileIo.OpenMode.READ_ONLY);
+  let buf: ArrayBuffer;
+  try {
+    const size: number = (await fileIo.stat(file.fd)).size;
+    buf = new ArrayBuffer(size);
+    await fileIo.read(file.fd, buf);
+  } finally {
+    await fileIo.close(file);
+  }
 
   const url = `${baseUrl}/api/upload?dev=${encodeURIComponent(dev)}&cat=${cat}` +
     `&path=${encodeURIComponent(path)}&mtime=${mtime}`;
